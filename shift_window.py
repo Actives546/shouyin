@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from datetime import datetime
 from excel_export import ExcelExporter
 
@@ -400,8 +400,99 @@ class ShiftWindow:
             messagebox.showinfo("提示", "没有可导出的交班记录！", parent=self.parent)
             return
         
+        from datetime import datetime
+        default_filename = f"交班记录_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        
+        filepath = filedialog.asksaveasfilename(
+            parent=self.parent,
+            title="保存文件",
+            defaultextension=".xlsx",
+            filetypes=[
+                ("Excel文件", "*.xlsx"),
+                ("所有文件", "*.*")
+            ],
+            initialfile=default_filename
+        )
+        
+        if not filepath:
+            return
+        
         try:
-            filepath = self.exporter.export_shifts(shifts)
+            from openpyxl import Workbook
+            from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
+            from openpyxl.utils import get_column_letter
+            from config import Config
+            
+            wb = Workbook()
+            ws = wb.active
+            ws.title = "交班记录"
+            
+            header_fill = PatternFill(start_color="4472C4", end_color="4472C4", fill_type="solid")
+            header_font_white = Font(bold=True, size=12, color="FFFFFF")
+            center_alignment = Alignment(horizontal="center", vertical="center")
+            thin_border = Border(
+                left=Side(style='thin'),
+                right=Side(style='thin'),
+                top=Side(style='thin'),
+                bottom=Side(style='thin')
+            )
+            
+            ws.merge_cells('A1:I1')
+            title_cell = ws['A1']
+            title_cell.value = f"{Config.APP_NAME} - 交班记录报表"
+            title_cell.font = Font(bold=True, size=16)
+            title_cell.alignment = center_alignment
+            
+            ws.merge_cells('A2:I2')
+            ws['A2'].value = f"导出时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+            ws['A2'].alignment = center_alignment
+            
+            headers = ["交班ID", "收银员", "状态", "起始备用金", "结束备用金", "销售额", "开始时间", "结束时间", "差额"]
+            for col, header in enumerate(headers, 1):
+                cell = ws.cell(row=4, column=col, value=header)
+                cell.font = header_font_white
+                cell.fill = header_fill
+                cell.alignment = center_alignment
+                cell.border = thin_border
+            
+            row = 5
+            
+            def format_date(datetime_str):
+                if datetime_str and datetime_str != "-" and ' ' in str(datetime_str):
+                    return str(datetime_str).split(' ')[0]
+                return datetime_str if datetime_str else "-"
+            
+            for shift in shifts:
+                status_text = "进行中" if shift['status'] == 'active' else "已结算"
+                
+                end_cash = shift.get('end_cash')
+                start_cash = shift.get('start_cash', 0)
+                total_sales = shift.get('total_sales', 0)
+                
+                if end_cash is not None:
+                    expected = start_cash + total_sales
+                    difference = end_cash - expected
+                else:
+                    difference = 0
+                
+                ws.cell(row=row, column=1, value=shift.get("id", "")).border = thin_border
+                ws.cell(row=row, column=2, value=shift.get("employee_name", "")).border = thin_border
+                ws.cell(row=row, column=3, value=status_text).border = thin_border
+                ws.cell(row=row, column=4, value=start_cash).border = thin_border
+                ws.cell(row=row, column=5, value=end_cash if end_cash is not None else "-").border = thin_border
+                ws.cell(row=row, column=6, value=total_sales).border = thin_border
+                ws.cell(row=row, column=7, value=format_date(shift.get("start_time", ""))).border = thin_border
+                ws.cell(row=row, column=8, value=format_date(shift.get("end_time", ""))).border = thin_border
+                ws.cell(row=row, column=9, value=difference if end_cash is not None else "-").border = thin_border
+                
+                row += 1
+            
+            column_widths = [10, 12, 10, 12, 12, 12, 12, 12, 10]
+            for i, width in enumerate(column_widths, 1):
+                ws.column_dimensions[get_column_letter(i)].width = width
+            
+            wb.save(filepath)
+            
             messagebox.showinfo(
                 "导出成功",
                 f"Excel文件已导出到：\n\n{filepath}",

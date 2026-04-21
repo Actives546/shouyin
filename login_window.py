@@ -24,15 +24,15 @@ class LoginWindow:
     
     def setup_window(self):
         self.root.title(f"{Config.APP_NAME} - 登录")
-        self.root.geometry("400x350")
+        self.root.geometry("400x380")
         self.root.resizable(False, False)
         self.root.configure(bg=self.theme["bg"])
         
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
         x = (screen_width - 400) // 2
-        y = (screen_height - 350) // 2
-        self.root.geometry(f"400x350+{x}+{y}")
+        y = (screen_height - 380) // 2
+        self.root.geometry(f"400x380+{x}+{y}")
     
     def create_widgets(self):
         main_frame = tk.Frame(self.root, bg=self.theme["bg"])
