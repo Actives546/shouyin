@@ -250,7 +250,7 @@ class ProductsWindow:
     def show_add_dialog(self):
         dialog = tk.Toplevel(self.parent)
         dialog.title("添加商品")
-        dialog.geometry("500x520")
+        dialog.geometry("500x560")
         dialog.resizable(False, False)
         dialog.configure(bg=self.theme["bg"])
         dialog.transient(self.parent)
@@ -462,7 +462,7 @@ class ProductsWindow:
         
         dialog = tk.Toplevel(self.parent)
         dialog.title("编辑商品")
-        dialog.geometry("500x520")
+        dialog.geometry("500x560")
         dialog.resizable(False, False)
         dialog.configure(bg=self.theme["bg"])
         dialog.transient(self.parent)
