@@ -105,13 +105,13 @@ class LoginWindow:
         self.password_entry.bind("<Return>", lambda e: self.do_login())
         
         button_frame = tk.Frame(main_frame, bg=self.theme["bg"])
-        button_frame.pack(pady=20)
+        button_frame.pack(fill=tk.X, pady=20)
         
         self.login_button = tk.Button(
             button_frame,
             text="登 录",
             font=("Microsoft YaHei UI", 14, "bold"),
-            width=25,
+            width=28,
             height=2,
             command=self.do_login
         )

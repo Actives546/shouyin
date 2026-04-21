@@ -260,8 +260,8 @@ class MainWindow:
             if not result:
                 return
         
-        self.main_window.quit()
-        self.root.quit()
+        self.main_window.destroy()
+        self.root.destroy()
     
     def run(self):
         self.main_window.mainloop()
