@@ -110,8 +110,9 @@ class LoginWindow:
         self.login_button = tk.Button(
             button_frame,
             text="登 录",
-            font=("Microsoft YaHei UI", 12, "bold"),
-            width=20,
+            font=("Microsoft YaHei UI", 14, "bold"),
+            width=25,
+            height=2,
             command=self.do_login
         )
         self.login_button.pack()
@@ -188,8 +189,24 @@ class LoginWindow:
         username = self.username_entry.get().strip()
         password = self.password_entry.get().strip()
         
-        if not username or not password:
-            messagebox.showerror("错误", "请输入用户名和密码！", parent=self.root)
+        if not username:
+            messagebox.showerror("输入错误", "用户名不能为空！", parent=self.root)
+            self.username_entry.focus_set()
+            return
+        
+        if len(username) < 2:
+            messagebox.showerror("输入错误", "用户名长度不能少于2个字符！", parent=self.root)
+            self.username_entry.focus_set()
+            return
+        
+        if not password:
+            messagebox.showerror("输入错误", "密码不能为空！", parent=self.root)
+            self.password_entry.focus_set()
+            return
+        
+        if len(password) < 4:
+            messagebox.showerror("输入错误", "密码长度不能少于4个字符！", parent=self.root)
+            self.password_entry.focus_set()
             return
         
         employee = self.db.authenticate(username, password)
@@ -203,9 +220,9 @@ class LoginWindow:
             else:
                 self.show_start_shift_dialog()
         else:
-            messagebox.showerror("错误", "用户名或密码错误！", parent=self.root)
+            messagebox.showerror("登录失败", "用户名或密码错误！", parent=self.root)
             self.password_entry.delete(0, tk.END)
-            self.username_entry.focus_set()
+            self.password_entry.focus_set()
     
     def show_start_shift_dialog(self):
         dialog = tk.Toplevel(self.root)

@@ -250,7 +250,7 @@ class ProductsWindow:
     def show_add_dialog(self):
         dialog = tk.Toplevel(self.parent)
         dialog.title("添加商品")
-        dialog.geometry("450x400")
+        dialog.geometry("500x520")
         dialog.resizable(False, False)
         dialog.configure(bg=self.theme["bg"])
         dialog.transient(self.parent)
@@ -265,19 +265,19 @@ class ProductsWindow:
             ("分类", "category"),
             ("单价 *", "price"),
             ("库存", "stock"),
-            ("描述", "description")
+            ("商品描述", "description")
         ]
         
         entries = {}
         
         for label_text, field_name in fields:
             field_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-            field_frame.pack(fill=tk.X, pady=8)
+            field_frame.pack(fill=tk.X, pady=6)
             
             label = tk.Label(
                 field_frame,
                 text=label_text,
-                font=("Microsoft YaHei UI", 10),
+                font=("Microsoft YaHei UI", 10, "bold"),
                 bg=self.theme["bg"],
                 fg=self.theme["fg"]
             )
@@ -294,7 +294,7 @@ class ProductsWindow:
                     textvariable=var,
                     font=("Microsoft YaHei UI", 11),
                     state="readonly",
-                    width=35
+                    width=38
                 )
                 entry["values"] = category_options
                 if category_options:
@@ -306,8 +306,8 @@ class ProductsWindow:
                 entry = tk.Text(
                     field_frame,
                     font=("Microsoft YaHei UI", 11),
-                    height=3,
-                    width=35
+                    height=5,
+                    width=38
                 )
                 entry.pack(fill=tk.X)
                 self.theme_manager.apply_to_widget(entry)
@@ -316,40 +316,99 @@ class ProductsWindow:
                 entry = tk.Entry(
                     field_frame,
                     font=("Microsoft YaHei UI", 11),
-                    width=35
+                    width=38
                 )
                 entry.pack(fill=tk.X)
                 self.theme_manager.apply_to_widget(entry)
                 entries[field_name] = {"widget": entry}
         
         button_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-        button_frame.pack(pady=20)
+        button_frame.pack(pady=15)
         
         def do_add():
             try:
                 name = entries["name"]["widget"].get().strip()
                 if not name:
-                    messagebox.showerror("错误", "商品名称不能为空！", parent=dialog)
+                    messagebox.showerror("输入错误", "商品名称不能为空！", parent=dialog)
+                    entries["name"]["widget"].focus_set()
+                    return
+                
+                if len(name) < 1 or len(name) > 50:
+                    messagebox.showerror("输入错误", "商品名称长度必须在1-50个字符之间！", parent=dialog)
+                    entries["name"]["widget"].focus_set()
                     return
                 
                 try:
-                    price = float(entries["price"]["widget"].get().strip() or "0")
+                    price_text = entries["price"]["widget"].get().strip()
+                    if not price_text:
+                        messagebox.showerror("输入错误", "单价不能为空！", parent=dialog)
+                        entries["price"]["widget"].focus_set()
+                        return
+                    price = float(price_text)
+                    if price < 0:
+                        messagebox.showerror("输入错误", "单价不能为负数！", parent=dialog)
+                        entries["price"]["widget"].focus_set()
+                        return
+                    if price > 999999.99:
+                        messagebox.showerror("输入错误", "单价超出最大限制！", parent=dialog)
+                        entries["price"]["widget"].focus_set()
+                        return
                 except ValueError:
-                    messagebox.showerror("错误", "请输入有效的单价！", parent=dialog)
+                    messagebox.showerror("输入错误", "请输入有效的单价（数字格式）！", parent=dialog)
+                    entries["price"]["widget"].focus_set()
                     return
                 
-                barcode = entries["barcode"]["widget"].get().strip() or None
+                barcode = entries["barcode"]["widget"].get().strip()
+                if not barcode:
+                    barcode = None
+                elif len(barcode) > 50:
+                    messagebox.showerror("输入错误", "条码长度不能超过50个字符！", parent=dialog)
+                    entries["barcode"]["widget"].focus_set()
+                    return
                 
                 category_name = entries["category"]["var"].get()
                 category_id = entries["category"]["map"].get(category_name)
                 
                 try:
-                    stock = int(entries["stock"]["widget"].get().strip() or "0")
+                    stock_text = entries["stock"]["widget"].get().strip()
+                    if not stock_text:
+                        stock = 0
+                    else:
+                        stock = int(stock_text)
+                    if stock < 0:
+                        messagebox.showerror("输入错误", "库存不能为负数！", parent=dialog)
+                        entries["stock"]["widget"].focus_set()
+                        return
+                    if stock > 999999:
+                        messagebox.showerror("输入错误", "库存数量超出最大限制！", parent=dialog)
+                        entries["stock"]["widget"].focus_set()
+                        return
                 except ValueError:
-                    messagebox.showerror("错误", "请输入有效的库存数量！", parent=dialog)
+                    messagebox.showerror("输入错误", "请输入有效的库存数量（整数格式）！", parent=dialog)
+                    entries["stock"]["widget"].focus_set()
                     return
                 
-                description = entries["description"]["widget"].get("1.0", tk.END).strip() or None
+                description = entries["description"]["widget"].get("1.0", tk.END).strip()
+                if not description:
+                    description = None
+                elif len(description) > 500:
+                    messagebox.showerror("输入错误", "商品描述不能超过500个字符！", parent=dialog)
+                    return
+                
+                confirm_msg = f"""
+确认添加以下商品？
+
+商品名称：{name}
+条码：{barcode or "无"}
+分类：{category_name}
+单价：¥{price:.2f}
+库存：{stock}
+描述：{description or "无"}
+"""
+                
+                confirm = messagebox.askyesno("确认添加", confirm_msg.strip(), parent=dialog)
+                if not confirm:
+                    return
                 
                 product_id = self.db.add_product(
                     name=name,
@@ -361,34 +420,39 @@ class ProductsWindow:
                 )
                 
                 if product_id:
-                    messagebox.showinfo("成功", "商品添加成功！", parent=dialog)
+                    messagebox.showinfo("成功", f"商品添加成功！\n\n商品ID：{product_id}", parent=dialog)
                     dialog.destroy()
                     self.load_products()
                 else:
-                    messagebox.showerror("错误", "条码已存在，请使用其他条码！", parent=dialog)
+                    messagebox.showerror("添加失败", "条码已存在，请使用其他条码！", parent=dialog)
+                    entries["barcode"]["widget"].focus_set()
                     
             except Exception as e:
                 messagebox.showerror("错误", f"添加失败：{str(e)}", parent=dialog)
         
         save_button = tk.Button(
             button_frame,
-            text="保存",
-            font=("Microsoft YaHei UI", 11, "bold"),
-            width=12,
+            text="保 存",
+            font=("Microsoft YaHei UI", 13, "bold"),
+            width=15,
+            height=2,
             command=do_add
         )
-        save_button.pack(side=tk.LEFT, padx=10)
+        save_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(save_button)
         
         cancel_button = tk.Button(
             button_frame,
-            text="取消",
-            font=("Microsoft YaHei UI", 11),
-            width=12,
+            text="取 消",
+            font=("Microsoft YaHei UI", 12),
+            width=15,
+            height=2,
             command=dialog.destroy
         )
-        cancel_button.pack(side=tk.LEFT, padx=10)
+        cancel_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(cancel_button)
+        
+        entries["name"]["widget"].focus_set()
     
     def show_edit_dialog(self):
         product = self.get_selected_product()
@@ -398,7 +462,7 @@ class ProductsWindow:
         
         dialog = tk.Toplevel(self.parent)
         dialog.title("编辑商品")
-        dialog.geometry("450x400")
+        dialog.geometry("500x520")
         dialog.resizable(False, False)
         dialog.configure(bg=self.theme["bg"])
         dialog.transient(self.parent)
@@ -407,25 +471,34 @@ class ProductsWindow:
         form_frame = tk.Frame(dialog, bg=self.theme["bg"])
         form_frame.pack(fill=tk.BOTH, expand=True, padx=30, pady=20)
         
+        title_label = tk.Label(
+            form_frame,
+            text=f"编辑商品 - ID: {product['id']}",
+            font=("Microsoft YaHei UI", 14, "bold"),
+            bg=self.theme["bg"],
+            fg=self.theme["accent"]
+        )
+        title_label.pack(pady=(0, 10))
+        
         fields = [
             ("商品名称 *", "name"),
             ("条码", "barcode"),
             ("分类", "category"),
             ("单价 *", "price"),
             ("库存", "stock"),
-            ("描述", "description")
+            ("商品描述", "description")
         ]
         
         entries = {}
         
         for label_text, field_name in fields:
             field_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-            field_frame.pack(fill=tk.X, pady=8)
+            field_frame.pack(fill=tk.X, pady=6)
             
             label = tk.Label(
                 field_frame,
                 text=label_text,
-                font=("Microsoft YaHei UI", 10),
+                font=("Microsoft YaHei UI", 10, "bold"),
                 bg=self.theme["bg"],
                 fg=self.theme["fg"]
             )
@@ -442,7 +515,7 @@ class ProductsWindow:
                     textvariable=var,
                     font=("Microsoft YaHei UI", 11),
                     state="readonly",
-                    width=35
+                    width=38
                 )
                 entry["values"] = category_options
                 
@@ -459,8 +532,8 @@ class ProductsWindow:
                 entry = tk.Text(
                     field_frame,
                     font=("Microsoft YaHei UI", 11),
-                    height=3,
-                    width=35
+                    height=5,
+                    width=38
                 )
                 entry.pack(fill=tk.X)
                 self.theme_manager.apply_to_widget(entry)
@@ -471,7 +544,7 @@ class ProductsWindow:
                 entry = tk.Entry(
                     field_frame,
                     font=("Microsoft YaHei UI", 11),
-                    width=35
+                    width=38
                 )
                 entry.pack(fill=tk.X)
                 self.theme_manager.apply_to_widget(entry)
@@ -488,37 +561,93 @@ class ProductsWindow:
                 entries[field_name] = {"widget": entry}
         
         button_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-        button_frame.pack(pady=20)
+        button_frame.pack(pady=15)
         
         def do_edit():
             try:
                 name = entries["name"]["widget"].get().strip()
                 if not name:
-                    messagebox.showerror("错误", "商品名称不能为空！", parent=dialog)
+                    messagebox.showerror("输入错误", "商品名称不能为空！", parent=dialog)
+                    entries["name"]["widget"].focus_set()
+                    return
+                
+                if len(name) < 1 or len(name) > 50:
+                    messagebox.showerror("输入错误", "商品名称长度必须在1-50个字符之间！", parent=dialog)
+                    entries["name"]["widget"].focus_set()
                     return
                 
                 try:
-                    price = float(entries["price"]["widget"].get().strip() or "0")
+                    price_text = entries["price"]["widget"].get().strip()
+                    if not price_text:
+                        messagebox.showerror("输入错误", "单价不能为空！", parent=dialog)
+                        entries["price"]["widget"].focus_set()
+                        return
+                    price = float(price_text)
+                    if price < 0:
+                        messagebox.showerror("输入错误", "单价不能为负数！", parent=dialog)
+                        entries["price"]["widget"].focus_set()
+                        return
+                    if price > 999999.99:
+                        messagebox.showerror("输入错误", "单价超出最大限制！", parent=dialog)
+                        entries["price"]["widget"].focus_set()
+                        return
                 except ValueError:
-                    messagebox.showerror("错误", "请输入有效的单价！", parent=dialog)
+                    messagebox.showerror("输入错误", "请输入有效的单价（数字格式）！", parent=dialog)
+                    entries["price"]["widget"].focus_set()
                     return
                 
                 barcode = entries["barcode"]["widget"].get().strip()
                 if not barcode:
                     barcode = None
+                elif len(barcode) > 50:
+                    messagebox.showerror("输入错误", "条码长度不能超过50个字符！", parent=dialog)
+                    entries["barcode"]["widget"].focus_set()
+                    return
                 
                 category_name = entries["category"]["var"].get()
                 category_id = entries["category"]["map"].get(category_name)
                 
                 try:
-                    stock = int(entries["stock"]["widget"].get().strip() or "0")
+                    stock_text = entries["stock"]["widget"].get().strip()
+                    if not stock_text:
+                        stock = 0
+                    else:
+                        stock = int(stock_text)
+                    if stock < 0:
+                        messagebox.showerror("输入错误", "库存不能为负数！", parent=dialog)
+                        entries["stock"]["widget"].focus_set()
+                        return
+                    if stock > 999999:
+                        messagebox.showerror("输入错误", "库存数量超出最大限制！", parent=dialog)
+                        entries["stock"]["widget"].focus_set()
+                        return
                 except ValueError:
-                    messagebox.showerror("错误", "请输入有效的库存数量！", parent=dialog)
+                    messagebox.showerror("输入错误", "请输入有效的库存数量（整数格式）！", parent=dialog)
+                    entries["stock"]["widget"].focus_set()
                     return
                 
                 description = entries["description"]["widget"].get("1.0", tk.END).strip()
                 if not description:
                     description = None
+                elif len(description) > 500:
+                    messagebox.showerror("输入错误", "商品描述不能超过500个字符！", parent=dialog)
+                    return
+                
+                confirm_msg = f"""
+确认更新以下商品？
+
+商品ID：{product['id']}
+商品名称：{name}
+条码：{barcode or "无"}
+分类：{category_name}
+单价：¥{price:.2f}
+库存：{stock}
+描述：{description or "无"}
+"""
+                
+                confirm = messagebox.askyesno("确认更新", confirm_msg.strip(), parent=dialog)
+                if not confirm:
+                    return
                 
                 self.db.update_product(
                     product_id=product["id"],
@@ -539,23 +668,27 @@ class ProductsWindow:
         
         save_button = tk.Button(
             button_frame,
-            text="保存",
-            font=("Microsoft YaHei UI", 11, "bold"),
-            width=12,
+            text="保 存",
+            font=("Microsoft YaHei UI", 13, "bold"),
+            width=15,
+            height=2,
             command=do_edit
         )
-        save_button.pack(side=tk.LEFT, padx=10)
+        save_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(save_button)
         
         cancel_button = tk.Button(
             button_frame,
-            text="取消",
-            font=("Microsoft YaHei UI", 11),
-            width=12,
+            text="取 消",
+            font=("Microsoft YaHei UI", 12),
+            width=15,
+            height=2,
             command=dialog.destroy
         )
-        cancel_button.pack(side=tk.LEFT, padx=10)
+        cancel_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(cancel_button)
+        
+        entries["name"]["widget"].focus_set()
     
     def delete_product(self):
         product = self.get_selected_product()
