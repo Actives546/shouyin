@@ -133,9 +133,16 @@ class ShiftWindow:
         left_info = tk.Frame(info_frame, bg=self.theme["bg"])
         left_info.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
+        def format_date(datetime_str):
+            if datetime_str and ' ' in datetime_str:
+                return datetime_str.split(' ')[0]
+            return datetime_str
+        
+        start_date = format_date(shift['start_time'])
+        
         labels = [
             f"交班ID：{shift['id']}",
-            f"开始时间：{shift['start_time']}",
+            f"开始时间：{start_date}",
             f"起始备用金：¥{shift['start_cash']:.2f}"
         ]
         
@@ -191,6 +198,11 @@ class ShiftWindow:
         end_shift_button.pack(fill=tk.X)
         self.theme_manager.apply_to_widget(end_shift_button)
     
+    def format_date(self, datetime_str):
+        if datetime_str and datetime_str != "-" and ' ' in str(datetime_str):
+            return str(datetime_str).split(' ')[0]
+        return datetime_str if datetime_str else "-"
+    
     def load_shifts(self):
         for item in self.shifts_tree.get_children():
             self.shifts_tree.delete(item)
@@ -212,6 +224,9 @@ class ShiftWindow:
             else:
                 difference_text = "-"
             
+            start_date = self.format_date(shift["start_time"])
+            end_date = self.format_date(shift.get("end_time"))
+            
             self.shifts_tree.insert("", tk.END, values=(
                 shift["id"],
                 shift.get("employee_name", ""),
@@ -219,8 +234,8 @@ class ShiftWindow:
                 f"¥{start_cash:.2f}",
                 f"¥{end_cash:.2f}" if end_cash is not None else "-",
                 f"¥{total_sales:.2f}",
-                shift["start_time"],
-                shift.get("end_time", "-"),
+                start_date,
+                end_date,
                 difference_text
             ))
         

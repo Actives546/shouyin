@@ -209,7 +209,7 @@ class EmployeesWindow:
                 entries[field_name] = {"widget": entry}
         
         button_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-        button_frame.pack(pady=20)
+        button_frame.pack(pady=15)
         
         def do_add():
             username = entries["username"]["widget"].get().strip()
@@ -218,8 +218,42 @@ class EmployeesWindow:
             role_display = entries["role"]["var"].get()
             role = entries["role"]["map"].get(role_display, "cashier")
             
-            if not username or not name or not password:
-                messagebox.showerror("错误", "请填写所有必填项！", parent=dialog)
+            if not username:
+                messagebox.showerror("输入错误", "用户名不能为空！", parent=dialog)
+                entries["username"]["widget"].focus_set()
+                return
+            
+            if len(username) < 2 or len(username) > 20:
+                messagebox.showerror("输入错误", "用户名长度必须在2-20个字符之间！", parent=dialog)
+                entries["username"]["widget"].focus_set()
+                return
+            
+            if not name:
+                messagebox.showerror("输入错误", "姓名不能为空！", parent=dialog)
+                entries["name"]["widget"].focus_set()
+                return
+            
+            if len(name) < 1 or len(name) > 20:
+                messagebox.showerror("输入错误", "姓名长度必须在1-20个字符之间！", parent=dialog)
+                entries["name"]["widget"].focus_set()
+                return
+            
+            if not password:
+                messagebox.showerror("输入错误", "密码不能为空！", parent=dialog)
+                entries["password"]["widget"].focus_set()
+                return
+            
+            if len(password) < 4 or len(password) > 20:
+                messagebox.showerror("输入错误", "密码长度必须在4-20个字符之间！", parent=dialog)
+                entries["password"]["widget"].focus_set()
+                return
+            
+            confirm = messagebox.askyesno(
+                "确认添加",
+                f"确定添加以下员工？\n\n用户名：{username}\n姓名：{name}\n角色：{role_display}",
+                parent=dialog
+            )
+            if not confirm:
                 return
             
             employee_id = self.db.add_employee(
@@ -230,30 +264,33 @@ class EmployeesWindow:
             )
             
             if employee_id:
-                messagebox.showinfo("成功", "员工添加成功！", parent=dialog)
+                messagebox.showinfo("成功", f"员工添加成功！\n\n员工ID：{employee_id}", parent=dialog)
                 dialog.destroy()
                 self.load_employees()
             else:
-                messagebox.showerror("错误", "用户名已存在！", parent=dialog)
+                messagebox.showerror("添加失败", "用户名已存在！", parent=dialog)
+                entries["username"]["widget"].focus_set()
         
         save_button = tk.Button(
             button_frame,
-            text="保存",
-            font=("Microsoft YaHei UI", 11, "bold"),
-            width=12,
+            text="保 存",
+            font=("Microsoft YaHei UI", 13, "bold"),
+            width=15,
+            height=2,
             command=do_add
         )
-        save_button.pack(side=tk.LEFT, padx=10)
+        save_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(save_button)
         
         cancel_button = tk.Button(
             button_frame,
-            text="取消",
-            font=("Microsoft YaHei UI", 11),
-            width=12,
+            text="取 消",
+            font=("Microsoft YaHei UI", 12),
+            width=15,
+            height=2,
             command=dialog.destroy
         )
-        cancel_button.pack(side=tk.LEFT, padx=10)
+        cancel_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(cancel_button)
         
         entries["username"]["widget"].focus_set()
@@ -266,7 +303,7 @@ class EmployeesWindow:
         
         dialog = tk.Toplevel(self.parent)
         dialog.title("编辑员工")
-        dialog.geometry("400x400")
+        dialog.geometry("450x420")
         dialog.resizable(False, False)
         dialog.configure(bg=self.theme["bg"])
         dialog.transient(self.parent)
@@ -277,12 +314,12 @@ class EmployeesWindow:
         
         info_label = tk.Label(
             form_frame,
-            text=f"编辑员工：{employee['name']}",
-            font=("Microsoft YaHei UI", 12, "bold"),
+            text=f"编辑员工 - ID: {employee['id']}",
+            font=("Microsoft YaHei UI", 14, "bold"),
             bg=self.theme["bg"],
             fg=self.theme["accent"]
         )
-        info_label.pack(pady=(0, 15))
+        info_label.pack(pady=(0, 10))
         
         fields = [
             ("用户名", "username", True),
@@ -295,12 +332,12 @@ class EmployeesWindow:
         
         for label_text, field_name, is_readonly in fields:
             field_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-            field_frame.pack(fill=tk.X, pady=8)
+            field_frame.pack(fill=tk.X, pady=6)
             
             label = tk.Label(
                 field_frame,
                 text=label_text,
-                font=("Microsoft YaHei UI", 10),
+                font=("Microsoft YaHei UI", 10, "bold"),
                 bg=self.theme["bg"],
                 fg=self.theme["fg"]
             )
@@ -318,7 +355,7 @@ class EmployeesWindow:
                     font=("Microsoft YaHei UI", 11),
                     state="readonly",
                     values=role_options,
-                    width=28
+                    width=30
                 )
                 entry.pack(fill=tk.X)
                 
@@ -328,7 +365,7 @@ class EmployeesWindow:
                 entry = tk.Entry(
                     field_frame,
                     font=("Microsoft YaHei UI", 11),
-                    width=30,
+                    width=32,
                     show=show
                 )
                 entry.pack(fill=tk.X)
@@ -343,7 +380,7 @@ class EmployeesWindow:
                 entries[field_name] = {"widget": entry}
         
         button_frame = tk.Frame(form_frame, bg=self.theme["bg"])
-        button_frame.pack(pady=20)
+        button_frame.pack(pady=15)
         
         def do_edit():
             name = entries["name"]["widget"].get().strip()
@@ -352,7 +389,26 @@ class EmployeesWindow:
             role = entries["role"]["map"].get(role_display, "cashier")
             
             if not name:
-                messagebox.showerror("错误", "姓名不能为空！", parent=dialog)
+                messagebox.showerror("输入错误", "姓名不能为空！", parent=dialog)
+                entries["name"]["widget"].focus_set()
+                return
+            
+            if len(name) < 1 or len(name) > 20:
+                messagebox.showerror("输入错误", "姓名长度必须在1-20个字符之间！", parent=dialog)
+                entries["name"]["widget"].focus_set()
+                return
+            
+            if password and (len(password) < 4 or len(password) > 20):
+                messagebox.showerror("输入错误", "密码长度必须在4-20个字符之间！", parent=dialog)
+                entries["password"]["widget"].focus_set()
+                return
+            
+            confirm = messagebox.askyesno(
+                "确认更新",
+                f"确定更新以下员工信息？\n\n姓名：{name}\n角色：{role_display}\n{'密码：已修改' if password else '密码：未修改'}",
+                parent=dialog
+            )
+            if not confirm:
                 return
             
             self.db.update_employee(
@@ -368,23 +424,27 @@ class EmployeesWindow:
         
         save_button = tk.Button(
             button_frame,
-            text="保存",
-            font=("Microsoft YaHei UI", 11, "bold"),
-            width=12,
+            text="保 存",
+            font=("Microsoft YaHei UI", 13, "bold"),
+            width=15,
+            height=2,
             command=do_edit
         )
-        save_button.pack(side=tk.LEFT, padx=10)
+        save_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(save_button)
         
         cancel_button = tk.Button(
             button_frame,
-            text="取消",
-            font=("Microsoft YaHei UI", 11),
-            width=12,
+            text="取 消",
+            font=("Microsoft YaHei UI", 12),
+            width=15,
+            height=2,
             command=dialog.destroy
         )
-        cancel_button.pack(side=tk.LEFT, padx=10)
+        cancel_button.pack(side=tk.LEFT, padx=15)
         self.theme_manager.apply_to_widget(cancel_button)
+        
+        entries["name"]["widget"].focus_set()
     
     def delete_employee(self):
         employee = self.get_selected_employee()
